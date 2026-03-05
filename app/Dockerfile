@@ -3,16 +3,17 @@ FROM python:3.11-slim
 WORKDIR /app
 
 RUN apt-get update && \
-    apt-get install -y gcc libpq-dev && \
+    apt-get install -y gcc libpq-dev nginx && \
     rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt uwsgi
 
 COPY . .
 
-# чтоб все в логах было сразу
-ENV PYTHONUNBUFFERED=1 
+COPY nginx.conf /etc/nginx/nginx.conf
 
-# gunicorn это WSGI-сервер. WSGI это правило, как веб-сервер должен общаться с python-приложением.
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "__init__:app"]
+# чтоб все в логах было сразу
+ENV PYTHONUNBUFFERED=1
+
+CMD service nginx start && uwsgi --ini uwsgi.ini
